@@ -16,32 +16,14 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 import pystray
-from PIL import Image, ImageDraw, ImageFont, ImageTk
+from PIL import ImageTk
 
 from hainvpn import config_store, tunnel, winutil
+from hainvpn.icons import GRAY, GREEN, ORANGE, make_icon
 from hainvpn.tunnel import TunnelState
 
 TITLE = "HAIN VPN"
 FONT = "맑은 고딕"
-
-GREEN = (0, 170, 80)
-GRAY = (128, 128, 128)
-ORANGE = (255, 140, 0)
-
-
-def make_icon(color: tuple[int, int, int], size: int = 64) -> Image.Image:
-    """상태 색상의 원형 아이콘을 그립니다 (별도 리소스 파일 불필요)."""
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    pad = size // 16
-    d.ellipse((pad, pad, size - pad, size - pad), fill=color + (255,))
-    try:
-        font = ImageFont.truetype("segoeuib.ttf", int(size * 0.5))
-    except OSError:
-        font = ImageFont.load_default()
-    d.text((size / 2, size / 2), "H", fill="white", font=font, anchor="mm")
-    return img
-
 
 class App:
     def __init__(self) -> None:

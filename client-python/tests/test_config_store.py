@@ -64,3 +64,14 @@ def test_service_name_matches_csharp_client():
     from hainvpn import tunnel
 
     assert tunnel.SERVICE_NAME == "WireGuardTunnel$hain"
+
+
+def test_make_ico(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    out = tmp_path / "sub" / "hainvpn.ico"
+    tool = Path(__file__).resolve().parents[1] / "tools" / "make_ico.py"
+    subprocess.run([sys.executable, str(tool), str(out)], check=True)
+    assert out.stat().st_size > 0
