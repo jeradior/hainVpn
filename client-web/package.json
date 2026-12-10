@@ -1,0 +1,15 @@
+{
+  "name": "hainvpn-web",
+  "version": "0.2.0",
+  "private": true,
+  "description": "HAIN VPN 로컬 웹 클라이언트 (Windows, WireGuard for Windows 사용)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node -e \"process.env.HAIN_DRY_RUN='1';process.env.HAIN_CONFIG_DIR=require('path').join(require('os').tmpdir(),'hainvpn-dev');require('./server.js').start()\"",
+    "test": "node --test test/*.test.js",
+    "build:sea": "node build-sea.js"
+  },
+  "engines": { "node": ">=22" },
+  "license": "MIT"
+}
