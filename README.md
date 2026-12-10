@@ -10,6 +10,7 @@ WireGuard 기반 개인 VPN 입니다. 서버는 Oracle Cloud 무료 VM(도쿄/�
 |---|---|
 | `server/` | Ubuntu 서버 설치·피어 관리 스크립트 |
 | `client/HainVpn/` | Windows 클라이언트 (C# .NET 8 WinForms) |
+| `client-java/` | Windows 클라이언트 Java 버전 (Swing, jpackage). [사용법](client-java/README.md) |
 | `.github/workflows/` | 클라이언트 자동 빌드 (GitHub Actions, Windows 러너) |
 
 > **보안 원칙**: 개인키·설정 파일(`*.conf`, `*.key`)은 절대 저장소에 커밋하지 않습니다. `.gitignore` 에 막혀 있습니다.

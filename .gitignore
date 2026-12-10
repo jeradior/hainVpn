@@ -15,3 +15,7 @@ publish/
 # 임베디드 모드용 DLL (직접 빌드/다운로드)
 tunnel.dll
 wireguard.dll
+
+# Java 빌드 산출물
+client-java/target/
+client-java/dist/
