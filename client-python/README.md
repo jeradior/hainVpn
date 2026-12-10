@@ -45,6 +45,7 @@ client-python/
 │  ├─ app.py               tkinter 창 + pystray 트레이, 스레드/큐 처리
 │  ├─ config_store.py      설정 검사·저장·ACL (C# ConfigStore 대응)
 │  ├─ tunnel.py            연결/해제/상태 (C# TunnelManager 대응)
+│  ├─ icons.py             상태 아이콘 그리기 (Pillow)
 │  ├─ winsvc.py            서비스 조회·중지·삭제 (ctypes, pywin32 불필요)
 │  └─ winutil.py           관리자 권한 상승, 중복 실행 방지, DPI
 ├─ tests/                  설정 검사 단위 테스트 (pytest, 리눅스에서도 실행 가능)
