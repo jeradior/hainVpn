@@ -1,6 +1,6 @@
 {
   "name": "hainvpn-web",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "HAIN VPN 로컬 웹 클라이언트 (Windows, WireGuard for Windows 사용)",
   "main": "server.js",

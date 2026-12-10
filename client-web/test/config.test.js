@@ -26,3 +26,12 @@ test('sc query 상태 파싱 (영어/한국어 Windows)', () => {
   assert.strictEqual(parseScState(ko.replace('4  RUNNING', '1  STOPPED')), 'STOPPED');
   assert.strictEqual(parseScState(''), null);
 });
+
+const { parseWgDump } = require('../server.js');
+test('wg dump 파싱 (피어 합계)', () => {
+  const dump = 'priv\tpub\t0\toff\r\n' +
+    'peerA\t(none)\t168.110.20.244:51820\t0.0.0.0/0\t1765384000\t1000\t200\t25\r\n' +
+    'peerB\t(none)\t(none)\t10.0.0.0/8\t0\t5\t7\toff\r\n';
+  assert.deepStrictEqual(parseWgDump(dump), { endpoint: '168.110.20.244:51820', latestHandshake: 1765384000, rxBytes: 1005, txBytes: 207 });
+  assert.strictEqual(parseWgDump('priv\tpub\t0\toff\n'), null);
+});

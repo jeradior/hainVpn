@@ -28,6 +28,19 @@
     <div><span class="muted">보냄</span><b id="tx">-</b></div>
   </section>
 
+  <section id="graphBox" class="graph" hidden>
+    <div class="graph-head">
+      <span class="legend rx"><i></i>받기 <b id="rxRate">0 Kbps</b></span>
+      <span class="legend tx"><i></i>보내기 <b id="txRate">0 Kbps</b></span>
+    </div>
+    <div class="graph-wrap">
+      <canvas id="graph" aria-label="최근 60초 송수신 속도 그래프"></canvas>
+      <span id="graphMax" class="axis top"></span>
+      <span class="axis bottom-left">60초 전</span>
+      <span class="axis bottom-right">지금</span>
+    </div>
+  </section>
+
   <section class="actions">
     <button id="btnConnect" class="primary">연결</button>
     <button id="btnDisconnect">연결 해제</button>
