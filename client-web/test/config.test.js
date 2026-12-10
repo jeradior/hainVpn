@@ -16,3 +16,13 @@ test('서비스 상태 매핑', () => {
   assert.strictEqual(mapState('START_PENDING'), 'connecting');
   assert.strictEqual(mapState(null), 'disconnected');
 });
+
+const { parseScState } = require('../server.js');
+test('sc query 상태 파싱 (영어/한국어 Windows)', () => {
+  const en = 'SERVICE_NAME: WireGuardTunnel$hain\r\n        TYPE               : 10  WIN32_OWN_PROCESS\r\n        STATE              : 4  RUNNING\r\n';
+  const ko = 'SERVICE_NAME: WireGuardTunnel$hain\r\n        종류               : 10  WIN32_OWN_PROCESS\r\n        상태               : 4  RUNNING\r\n                                (STOPPABLE, NOT_PAUSABLE, ACCEPTS_SHUTDOWN)\r\n';
+  assert.strictEqual(parseScState(en), 'RUNNING');
+  assert.strictEqual(parseScState(ko), 'RUNNING');
+  assert.strictEqual(parseScState(ko.replace('4  RUNNING', '1  STOPPED')), 'STOPPED');
+  assert.strictEqual(parseScState(''), null);
+});
