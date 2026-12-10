@@ -7,6 +7,7 @@ C# 클라이언트(`client/HainVpn`)와 같은 기능을 Java 21 + Swing 으로 
 | 설정 가져오기 | `.conf` 검사 후 `C:\ProgramData\HainVpn\hain.conf` 에 저장 (icacls 로 Administrators/SYSTEM 전용) |
 | 연결 / 해제 | `wireguard.exe /installtunnelservice`, `/uninstalltunnelservice` 로 서비스 `WireGuardTunnel$hain` 등록·제거 |
 | 상태 표시 | 1초마다 `sc query` 로 서비스 상태 확인, 창과 트레이 아이콘 색(초록/회색/주황)으로 표시 |
+| 실시간 속도 그래프 | 연결 중 1초마다 `wg.exe show hain transfer` 로 누적 바이트를 읽어 받기/보내기 속도(bps)를 계산, 최근 60초를 작업 관리자 네트워크 그래프처럼 표시 (받기 실선+채움, 보내기 점선, 세로축 자동 조정). 트레이 툴팁에도 현재 속도 표시 |
 | 트레이 | `java.awt.SystemTray`. X 버튼은 트레이로 숨기기, 메뉴에서 연결 전환·창 열기·종료 |
 | 관리자 권한 | 시작 시 권한이 없으면 UAC 창을 띄워 관리자 권한으로 다시 실행 |
 
@@ -58,6 +59,8 @@ MSI 를 만들려면 WiX Toolset 3.x 가 추가로 필요합니다 (`.github/wor
 | `Main.java` | 진입점, 관리자 권한 확인, 중복 실행 방지 |
 | `MainWindow.java` | Swing 창 + 트레이 아이콘, 상태 갱신 |
 | `TunnelManager.java` | 서비스 등록·제거, `sc query` 결과 해석 |
+| `TrafficMonitor.java` | 송수신 바이트 읽기·속도 계산 |
+| `SpeedGraph.java` | 속도 그래프 컴포넌트 |
 | `ConfigStore.java` | 설정 검사·저장·ACL |
 | `Elevation.java` | UAC 재실행 |
 | `ProcessRunner.java` | 외부 명령 실행 (시스템 코드 페이지로 출력 해석) |

@@ -45,6 +45,7 @@ final class MainWindow {
     private static final Color ORANGE = new Color(255, 140, 0);
 
     private final TunnelManager tunnel = new TunnelManager();
+    private final TrafficMonitor traffic = new TrafficMonitor(); // 작업 스레드에서만 사용
 
     /** sc.exe / wireguard.exe 호출은 모두 이 스레드 하나에서 차례로 실행합니다 (UI 멈춤 방지, 동시 실행 방지). */
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -58,6 +59,9 @@ final class MainWindow {
     private final JLabel infoLabel = new JLabel(" ", SwingConstants.CENTER);
     private final JButton importButton = new JButton("설정 가져오기");
     private final JButton connectButton = new JButton("연결");
+    private final SpeedGraph graph = new SpeedGraph();
+    private final JLabel rxLabel = new JLabel(" ");
+    private final JLabel txLabel = new JLabel(" ");
 
     private final Image iconOn = makeIcon(new Color(0, 170, 80));
     private final Image iconOff = makeIcon(Color.GRAY);
@@ -91,6 +95,24 @@ final class MainWindow {
         labels.add(statusLabel);
         labels.add(infoLabel);
 
+        // 실시간 속도 그래프 + 범례
+        rxLabel.setFont(new Font(FONT, Font.PLAIN, 12));
+        txLabel.setFont(new Font(FONT, Font.PLAIN, 12));
+        rxLabel.setForeground(SpeedGraph.RX_COLOR);
+        txLabel.setForeground(SpeedGraph.TX_COLOR);
+        JPanel legend = new JPanel(new GridLayout(2, 1));
+        legend.add(rxLabel);
+        legend.add(txLabel);
+        JPanel graphPanel = new JPanel(new BorderLayout(0, 4));
+        graphPanel.setBorder(BorderFactory.createEmptyBorder(8, 0, 4, 0));
+        graphPanel.add(graph, BorderLayout.CENTER);
+        graphPanel.add(legend, BorderLayout.SOUTH);
+        showTraffic(null, false);
+
+        JPanel center = new JPanel(new BorderLayout());
+        center.add(labels, BorderLayout.NORTH);
+        center.add(graphPanel, BorderLayout.CENTER);
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
         importButton.setPreferredSize(new java.awt.Dimension(130, 36));
         connectButton.setPreferredSize(new java.awt.Dimension(130, 36));
@@ -99,10 +121,10 @@ final class MainWindow {
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        root.add(labels, BorderLayout.CENTER);
+        root.add(center, BorderLayout.CENTER);
         root.add(buttons, BorderLayout.SOUTH);
         frame.setContentPane(root);
-        frame.setSize(360, 220);
+        frame.setSize(400, 420);
         frame.setLocationRelativeTo(null);
 
         importButton.addActionListener(e -> importConfig());
@@ -227,7 +249,43 @@ final class MainWindow {
         TunnelState state = tunnel.getState();
         String endpoint = ConfigStore.readEndpoint().orElse("-");
         String backend = TunnelManager.backendName();
-        SwingUtilities.invokeLater(() -> applyState(state, endpoint, backend));
+
+        TrafficMonitor.Sample sample = null;
+        boolean connected = state == TunnelState.CONNECTED;
+        if (connected) sample = traffic.sample().orElse(null);
+        else traffic.reset();
+        TrafficMonitor.Sample s = sample;
+
+        SwingUtilities.invokeLater(() -> {
+            applyState(state, endpoint, backend);
+            showTraffic(s, connected);
+        });
+    }
+
+    /** 그래프와 범례 갱신. 연결 중이 아니면 그래프를 비웁니다. */
+    private void showTraffic(TrafficMonitor.Sample s, boolean connected) {
+        if (!connected) {
+            graph.clear();
+            rxLabel.setText("▼ 받기  -");
+            txLabel.setText("▲ 보내기  -");
+            return;
+        }
+        if (s == null) {
+            if (TrafficMonitor.wgExe().isEmpty()) {
+                rxLabel.setText("wg.exe 를 찾지 못해 속도를 표시할 수 없습니다.");
+                txLabel.setText(" ");
+            }
+            return; // 첫 측정은 기준값만 잡음
+        }
+        graph.add(s.rxBitsPerSec(), s.txBitsPerSec());
+        rxLabel.setText("▼ 받기  " + TrafficMonitor.formatBits(s.rxBitsPerSec())
+                + "   (누적 " + TrafficMonitor.formatBytes(s.rxTotal()) + ")");
+        txLabel.setText("▲ 보내기  " + TrafficMonitor.formatBits(s.txBitsPerSec())
+                + "   (누적 " + TrafficMonitor.formatBytes(s.txTotal()) + ")");
+        if (trayIcon != null) {
+            trayIcon.setToolTip("HAIN VPN - 연결됨\n▼ " + TrafficMonitor.formatBits(s.rxBitsPerSec())
+                    + "  ▲ " + TrafficMonitor.formatBits(s.txBitsPerSec()));
+        }
     }
 
     private void applyState(TunnelState state, String endpoint, String backend) {
