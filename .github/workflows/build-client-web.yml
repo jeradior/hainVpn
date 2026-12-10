@@ -1,0 +1,39 @@
+name: Build Windows web client
+
+on:
+  push:
+    paths: ["client-web/**", ".github/workflows/build-client-web.yml"]
+  pull_request:
+    paths: ["client-web/**", ".github/workflows/build-client-web.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: client-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test
+        run: npm test
+      - name: Build single exe (Node SEA)
+        run: node build-sea.js
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          $env:HAIN_DRY_RUN = "1"; $env:HAIN_NO_BROWSER = "1"; $env:HAIN_PORT = "17821"
+          $env:HAIN_CONFIG_DIR = "$env:RUNNER_TEMP\hainvpn"
+          $p = Start-Process -FilePath dist\HainVpnWeb.exe -PassThru -NoNewWindow
+          Start-Sleep -Seconds 3
+          $html = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:17821/).Content
+          Stop-Process -Id $p.Id -Force
+          if ($html -notmatch 'name="hain-token" content="[0-9a-f]{64}"') { throw "index.html 응답 이상" }
+          Write-Host "smoke test OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HainVpnWeb-win-x64
+          path: client-web/dist/HainVpnWeb.exe

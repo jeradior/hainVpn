@@ -1,0 +1,11 @@
+{
+  "main": "server.js",
+  "output": "dist/sea-prep.blob",
+  "disableExperimentalSEAWarning": true,
+  "useCodeCache": false,
+  "assets": {
+    "index.html": "public/index.html",
+    "app.js": "public/app.js",
+    "style.css": "public/style.css"
+  }
+}

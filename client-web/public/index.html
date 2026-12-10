@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hain-token" content="__HAIN_TOKEN__">
+<title>HAIN VPN</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="card">
+  <header>
+    <h1>HAIN VPN</h1>
+    <span id="version" class="muted"></span>
+  </header>
+
+  <section class="status">
+    <div id="dot" class="dot"></div>
+    <div>
+      <div id="stateText" class="state">확인 중…</div>
+      <div id="endpoint" class="muted"></div>
+    </div>
+  </section>
+
+  <section id="stats" class="stats" hidden>
+    <div><span class="muted">마지막 핸드셰이크</span><b id="hs">-</b></div>
+    <div><span class="muted">받음</span><b id="rx">-</b></div>
+    <div><span class="muted">보냄</span><b id="tx">-</b></div>
+  </section>
+
+  <section class="actions">
+    <button id="btnConnect" class="primary">연결</button>
+    <button id="btnDisconnect">연결 해제</button>
+  </section>
+
+  <section class="config">
+    <label class="file">
+      <input id="fileInput" type="file" accept=".conf,text/plain">
+      <span>설정 가져오기 (.conf)</span>
+    </label>
+    <button id="btnDelete" class="link">설정 삭제</button>
+  </section>
+
+  <p id="message" class="message" role="status"></p>
+
+  <footer class="muted">
+    <span id="engine"></span>
+    <button id="btnQuit" class="link">프로그램 종료</button>
+  </footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
