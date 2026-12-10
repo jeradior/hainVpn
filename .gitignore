@@ -1,0 +1,17 @@
+# 키·설정 파일은 절대 커밋하지 않습니다
+*.conf
+*.key
+*.psk
+*.dpapi
+clients/
+
+# .NET 빌드 산출물
+bin/
+obj/
+publish/
+*.user
+.vs/
+
+# 임베디드 모드용 DLL (직접 빌드/다운로드)
+tunnel.dll
+wireguard.dll
