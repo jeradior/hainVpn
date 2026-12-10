@@ -18,7 +18,8 @@ from tkinter import filedialog, messagebox
 import pystray
 from PIL import ImageTk
 
-from hainvpn import config_store, tunnel, winutil
+from hainvpn import config_store, netstats, tunnel, winutil
+from hainvpn.graph import DOWN_COLOR, UP_COLOR, SpeedGraph
 from hainvpn.icons import GRAY, GREEN, ORANGE, make_icon
 from hainvpn.tunnel import TunnelState
 
@@ -37,7 +38,7 @@ class App:
         # ---- 창 ----
         self.root = tk.Tk()
         self.root.title(TITLE)
-        self.root.geometry("340x200")
+        self.root.geometry("420x380")
         self.root.resizable(False, False)
         self.root.protocol("WM_DELETE_WINDOW", self.hide_window)
         self.photos = {k: ImageTk.PhotoImage(v.resize((32, 32))) for k, v in self.images.items()}
@@ -54,6 +55,20 @@ class App:
         self.import_btn.pack(side="left", padx=6)
         self.connect_btn = tk.Button(btns, text="연결", width=14, font=(FONT, 9), command=self.toggle)
         self.connect_btn.pack(side="left", padx=6)
+
+        # ---- 속도 그래프 (연결 중에만) ----
+        self.meter = netstats.RateMeter()
+        self.graph = SpeedGraph(self.root, width=380, height=140)
+        self.graph.pack(pady=(4, 2))
+        speed = tk.Frame(self.root)
+        speed.pack(fill="x", padx=20)
+        self.down_var = tk.StringVar(value="▼ 받기 -")
+        self.up_var = tk.StringVar(value="▲ 보내기 -")
+        tk.Label(speed, textvariable=self.down_var, fg=DOWN_COLOR, font=(FONT, 9, "bold")).pack(side="left")
+        tk.Label(speed, textvariable=self.up_var, fg=UP_COLOR, font=(FONT, 9, "bold")).pack(side="right")
+        self.total_var = tk.StringVar(value="")
+        tk.Label(self.root, textvariable=self.total_var, fg="#666", font=(FONT, 8)).pack()
+        self.graph.draw(self.meter, False, FONT)
 
         # ---- 트레이 ----
         self.tray_toggle_text = "연결"
@@ -99,6 +114,7 @@ class App:
 
     def tick(self) -> None:
         self.refresh_state()
+        self.sample_speed()
         self.root.after(1000, self.tick)
 
     # ---------- 창 ----------
@@ -188,6 +204,30 @@ class App:
         self.refresh_state()
 
     # ---------- 화면 갱신 ----------
+    def sample_speed(self) -> None:
+        """1초마다 hain 어댑터 카운터를 읽어 그래프를 갱신합니다."""
+        active = self.last_state == TunnelState.CONNECTED and not self.busy
+        counters = netstats.read_counters() if active else None
+        if counters is None:
+            if self.meter.has_data:
+                self.meter.reset()
+            self.down_var.set("▼ 받기 -")
+            self.up_var.set("▲ 보내기 -")
+            self.total_var.set("")
+            self.graph.draw(self.meter, False, FONT)
+            return
+        self.meter.add(counters)
+        m = self.meter
+        down, up = netstats.format_bps(m.down[-1]), netstats.format_bps(m.up[-1])
+        self.down_var.set(f"▼ 받기 {down}")
+        self.up_var.set(f"▲ 보내기 {up}")
+        self.total_var.set(
+            f"이번 연결 누적: 받기 {netstats.format_bytes(m.total_down)} / 보내기 {netstats.format_bytes(m.total_up)}"
+        )
+        self.tray.title = f"{TITLE} - 연결됨\n▼ {down}  ▲ {up}"
+        if self.root.state() != "withdrawn":
+            self.graph.draw(m, True, FONT)
+
     def set_busy_ui(self, text: str) -> None:
         self.status_var.set(text)
         self.status_label.config(fg="dark orange")
@@ -254,8 +294,13 @@ def selftest() -> int:
     make_icon(GREEN)
     root = tk.Tk()
     root.withdraw()
+    meter = netstats.RateMeter()
+    meter.add((0, 0), now=0.0)
+    meter.add((125_000, 12_500), now=1.0)
+    SpeedGraph(root).draw(meter, True, FONT)
     root.destroy()
     tunnel.get_state()
+    netstats.read_counters()  # ctypes 구조체/DLL 호출 확인 (어댑터가 없으면 None)
     return 0
 
 

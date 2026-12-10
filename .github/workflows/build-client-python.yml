@@ -23,6 +23,12 @@ jobs:
         run: python -m pip install -r requirements-build.txt
       - name: Test
         run: python -m pytest -q tests
+      - name: UI preview (가짜 데이터 화면 캡처)
+        shell: pwsh
+        run: |
+          python tools/preview.py build/preview.png
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("build/preview.png")) | Out-File build/preview.b64
+          Write-Host "PREVIEW_B64_BEGIN"; Get-Content build/preview.b64; Write-Host "PREVIEW_B64_END"
       - name: Icon
         run: python tools/make_ico.py build/hainvpn.ico
       - name: PyInstaller
@@ -41,3 +47,8 @@ jobs:
         with:
           name: HainVpnPy-win-x64
           path: client-python/dist/HainVpnPy.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-preview
+          path: client-python/build/preview.png
