@@ -21,7 +21,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFile, execFileSync, spawn } = require('node:child_process');
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const TUNNEL_NAME = 'hain';
 const SERVICE_NAME = 'WireGuardTunnel$' + TUNNEL_NAME;
 const DEFAULT_PORT = 17820;
@@ -153,7 +153,15 @@ async function queryServiceState() {
   if (!IS_WIN) return null;
   const r = await run('sc.exe', ['query', SERVICE_NAME], { allowFail: true, timeout: 10_000 });
   if (r.code !== 0) return null; // 1060: 서비스 없음
-  const m = /STATE\s*:\s*\d+\s+(\w+)/.exec(r.stdout);
+  return parseScState(r.stdout);
+}
+
+/**
+ * sc query 출력에서 상태 키워드를 뽑습니다.
+ * 한국어 Windows 는 "STATE" 대신 "상태" 로 나오지만 RUNNING 같은 키워드는 영어 그대로라 키워드로 찾습니다.
+ */
+function parseScState(stdout) {
+  const m = /:\s*\d+\s+(STOPPED|START_PENDING|STOP_PENDING|RUNNING|CONTINUE_PENDING|PAUSE_PENDING|PAUSED)\b/.exec(stdout || '');
   return m ? m[1] : null;
 }
 
@@ -216,7 +224,11 @@ async function connect() {
   await removeService();
   await run(WIREGUARD_EXE, ['/installtunnelservice', CONFIG_PATH]);
   if (DRY_RUN) dryRunState = 'RUNNING';
-  await waitForState((x) => x === 'RUNNING', 15_000);
+  const st = await waitForState((x) => x === 'RUNNING', 15_000);
+  if (st !== 'RUNNING') {
+    throw new Error(`터널 서비스가 15초 안에 시작되지 않았습니다 (현재 상태: ${st || '서비스 없음'}).\n` +
+      'WireGuard 앱의 로그(Log 탭)나 이벤트 뷰어에서 원인을 확인하세요.');
+  }
 }
 
 async function getStatus() {
@@ -396,4 +408,4 @@ function start() {
 
 if (require.main === module) start();
 
-module.exports = { start, validateConfig, mapState };
+module.exports = { start, validateConfig, mapState, parseScState };
