@@ -13,6 +13,7 @@ from PIL import ImageGrab  # noqa: E402
 from hainvpn import app, config_store, netstats, tunnel  # noqa: E402
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "preview.png")
+out.parent.mkdir(parents=True, exist_ok=True)
 state = {"rx": 0, "tx": 0, "t": 0}
 
 
@@ -35,12 +36,14 @@ a.show_window()
 
 
 def shot():
-    a.root.update()
-    x, y = a.root.winfo_rootx(), a.root.winfo_rooty()
-    w, h = a.root.winfo_width(), a.root.winfo_height()
-    ImageGrab.grab(bbox=(x, y, x + w, y + h)).save(out)
-    print(out, w, h)
-    a.exit()
+    try:
+        a.root.update()
+        x, y = a.root.winfo_rootx(), a.root.winfo_rooty()
+        w, h = a.root.winfo_width(), a.root.winfo_height()
+        ImageGrab.grab(bbox=(x, y, x + w, y + h)).save(out)
+        print(out, w, h)
+    finally:
+        a.exit()  # 실패해도 창을 닫아 CI 가 멈추지 않게
 
 
 a.root.after(1500, shot)
