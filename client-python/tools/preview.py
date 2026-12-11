@@ -27,6 +27,9 @@ def fake_counters(alias="hain"):
 tunnel.get_state = lambda: tunnel.TunnelState.CONNECTED
 config_store.read_endpoint = lambda: "203.0.113.10:51820"
 netstats.read_counters = fake_counters
+# 70번을 몰아서 채우므로 시계도 호출마다 1초씩 가게 해서 실제와 같은 속도 값이 나오게 함
+_clock = iter(range(10**9))
+netstats.time.monotonic = lambda: float(next(_clock))
 
 a = app.App()
 # 1초 대신 50ms 간격으로 70번 채워서 그래프를 꽉 채움
