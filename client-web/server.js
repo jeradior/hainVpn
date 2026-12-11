@@ -21,7 +21,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFile, execFileSync, spawn } = require('node:child_process');
 
-const VERSION = '0.2.1';
+const VERSION = '0.3.0';
 const TUNNEL_NAME = 'hain';
 const SERVICE_NAME = 'WireGuardTunnel$' + TUNNEL_NAME;
 const DEFAULT_PORT = 17820;
@@ -174,21 +174,50 @@ function mapState(sc) {
   }
 }
 
-/** wg.exe show hain dump → 마지막 핸드셰이크, 송수신 바이트 */
+/** wg.exe show hain dump → 마지막 핸드셰이크, 송수신 바이트 (피어가 여럿이면 합계) */
 async function readPeerStats() {
-  if (DRY_RUN || !IS_WIN || !fs.existsSync(WG_EXE)) return null;
+  if (DRY_RUN) return fakeStats();
+  if (!IS_WIN || !fs.existsSync(WG_EXE)) return null;
   const r = await run(WG_EXE, ['show', TUNNEL_NAME, 'dump'], { allowFail: true, timeout: 5_000 });
   if (r.code !== 0) return null;
-  const lines = r.stdout.trim().split(/\r?\n/);
-  if (lines.length < 2) return null;
-  // 피어 줄: public-key preshared endpoint allowed-ips latest-handshake rx tx keepalive
-  const f = lines[1].split('\t');
-  return {
-    endpoint: f[2] !== '(none)' ? f[2] : null,
-    latestHandshake: Number(f[4]) || 0, // epoch 초, 0 이면 아직 없음
-    rxBytes: Number(f[5]) || 0,
-    txBytes: Number(f[6]) || 0,
-  };
+  return parseWgDump(r.stdout);
+}
+
+/**
+ * wg show <if> dump 출력 파싱.
+ * 1행: 인터페이스(private-key public-key listen-port fwmark)
+ * 2행~: 피어(public-key preshared endpoint allowed-ips latest-handshake rx tx keepalive)
+ */
+function parseWgDump(stdout) {
+  const lines = String(stdout || '').trim().split(/\r?\n/).slice(1).filter(Boolean);
+  if (lines.length === 0) return null;
+  let endpoint = null, latestHandshake = 0, rxBytes = 0, txBytes = 0;
+  for (const line of lines) {
+    const f = line.split('\t');
+    if (f.length < 7) continue;
+    if (!endpoint && f[2] !== '(none)') endpoint = f[2];
+    latestHandshake = Math.max(latestHandshake, Number(f[4]) || 0);
+    rxBytes += Number(f[5]) || 0;
+    txBytes += Number(f[6]) || 0;
+  }
+  return { endpoint, latestHandshake, rxBytes, txBytes };
+}
+
+// 흉내 모드용: 그럴듯하게 변하는 트래픽
+const fake = { rx: 0, tx: 0, t: Date.now() };
+function fakeStats() {
+  const now = Date.now();
+  const dt = (now - fake.t) / 1000; fake.t = now;
+  const wave = (Math.sin(now / 4000) + 1.2) * 400_000;
+  fake.rx += Math.round(dt * (wave + Math.random() * 600_000));
+  fake.tx += Math.round(dt * (wave / 6 + Math.random() * 80_000));
+  return { endpoint: '1.2.3.4:51820', latestHandshake: Math.floor(now / 1000) - 20, rxBytes: fake.rx, txBytes: fake.tx };
+}
+
+/** 그래프용 가벼운 조회: 서비스 상태 확인 없이 카운터만. 서버 시각(ms)을 함께 줘서 속도를 정확히 계산 */
+async function getTraffic() {
+  const st = await readPeerStats();
+  return { t: Date.now(), rxBytes: st ? st.rxBytes : null, txBytes: st ? st.txBytes : null };
 }
 
 async function waitForState(target, ms) {
@@ -303,6 +332,7 @@ function readBody(req, limit = 128 * 1024) {
 
 const routes = {
   'GET /api/status': () => getStatus(),
+  'GET /api/traffic': () => getTraffic(),
   'POST /api/config': async (body) => {
     const text = body && body.text;
     await serial(() => importConfig(text));
@@ -408,4 +438,4 @@ function start() {
 
 if (require.main === module) start();
 
-module.exports = { start, validateConfig, mapState, parseScState };
+module.exports = { start, validateConfig, mapState, parseScState, parseWgDump };

@@ -11,6 +11,7 @@ WireGuard 기반 개인 VPN 입니다. 서버는 Oracle Cloud 무료 VM(도쿄/�
 | `server/` | Ubuntu 서버 설치·피어 관리 스크립트 |
 | `client/HainVpn/` | Windows 클라이언트 (C# .NET 8 WinForms) |
 | `client-web/` | Windows 클라이언트, 로컬 웹 화면 버전 (Node.js 단일 exe). 사용법은 [client-web/README.md](client-web/README.md) |
+| `client-python/` | Windows 클라이언트, Python 버전 (tkinter + pystray). 사용법은 [client-python/README.md](client-python/README.md) |
 | `client-java/` | Windows 클라이언트 Java 버전 (Swing, jpackage). 사용법은 [client-java/README.md](client-java/README.md) |
 | `.github/workflows/` | 클라이언트 자동 빌드 (GitHub Actions, Windows 러너) |
 
@@ -121,6 +122,8 @@ HAIN VPN 은 WireGuard 공식 엔진을 사용합니다.
   ```powershell
   dotnet publish client/HainVpn/HainVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
   ```
+
+> Python 판 클라이언트를 쓰려면 [client-python/README.md](client-python/README.md) 를 보세요. 사용법은 아래와 같습니다.
 
 ### 3-3. 사용
 1. `HainVpn.exe` 실행 (관리자 권한 요청이 뜹니다. 터널 서비스 등록에 필요)
